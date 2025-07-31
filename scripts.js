@@ -1,4 +1,4 @@
-const cards = document.querySelectorAll('.memory-card');
+const cards = document.querySelectorAll(".memory-card");
 
 let hasFlippedCard = false;
 let lockBoard = false;
@@ -8,42 +8,38 @@ function flipCard() {
   if (lockBoard) return;
   if (this === firstCard) return;
 
-  this.classList.add('flip');
+  this.classList.add("flip");
 
   if (!hasFlippedCard) {
-    // first click
     hasFlippedCard = true;
     firstCard = this;
-
     return;
   }
 
-  // second click
   secondCard = this;
-
   checkForMatch();
 }
 
 function checkForMatch() {
   let isMatch = firstCard.dataset.framework === secondCard.dataset.framework;
-
   isMatch ? disableCards() : unflipCards();
+
+  if (isMatch) {
+    checkForWin();
+  }
 }
 
 function disableCards() {
-  firstCard.removeEventListener('click', flipCard);
-  secondCard.removeEventListener('click', flipCard);
-
+  firstCard.removeEventListener("click", flipCard);
+  secondCard.removeEventListener("click", flipCard);
   resetBoard();
 }
 
 function unflipCards() {
   lockBoard = true;
-
   setTimeout(() => {
-    firstCard.classList.remove('flip');
-    secondCard.classList.remove('flip');
-
+    firstCard.classList.remove("flip");
+    secondCard.classList.remove("flip");
     resetBoard();
   }, 1500);
 }
@@ -53,11 +49,45 @@ function resetBoard() {
   [firstCard, secondCard] = [null, null];
 }
 
-(function shuffle() {
-  cards.forEach(card => {
+function checkForWin() {
+  const flippedCards = document.querySelectorAll(".flip");
+  if (flippedCards.length === cards.length) {
+    setTimeout(() => {
+      triggerConfetti();
+      setTimeout(resetGame, 3000); // Espera 3 segundos antes de reiniciar
+    }, 500);
+  }
+}
+
+function resetGame() {
+  cards.forEach((card) => {
+    card.classList.remove("flip");
+    card.addEventListener("click", flipCard);
+  });
+
+  setTimeout(() => {
+    shuffle();
+    resetBoard();
+  }, 500);
+}
+
+function shuffle() {
+  cards.forEach((card) => {
     let randomPos = Math.floor(Math.random() * 12);
     card.style.order = randomPos;
   });
-})();
+}
 
-cards.forEach(card => card.addEventListener('click', flipCard));
+function triggerConfetti() {
+  // Configuração do efeito confetti
+  confetti({
+    particleCount: 150,
+    spread: 70,
+    origin: { y: 0.6 },
+    colors: ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ff00ff", "#00ffff"],
+  });
+}
+
+// Inicia o jogo
+shuffle();
+cards.forEach((card) => card.addEventListener("click", flipCard));

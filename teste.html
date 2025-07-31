@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Memory Game</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      /* Add these new styles to your existing CSS */
+      #timer-container {
+        text-align: center;
+        margin: 20px 0;
+        font-size: 24px;
+        color: white;
+      }
+
+      #timer {
+        font-weight: bold;
+        font-family: monospace;
+      }
+
+      .modal {
+        display: none;
+        position: fixed;
+        z-index: 100;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.7);
+      }
+
+      .modal-content {
+        background-color: #fefefe;
+        margin: 15% auto;
+        padding: 20px;
+        border: 1px solid #888;
+        width: 80%;
+        max-width: 400px;
+        border-radius: 10px;
+        text-align: center;
+      }
+
+      .close {
+        color: #aaa;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      .close:hover {
+        color: black;
+      }
+
+      #player-name {
+        width: 80%;
+        padding: 10px;
+        margin: 20px 0;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+      }
+
+      #save-score {
+        background-color: #4caf50;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 16px;
+      }
+
+      #save-score:hover {
+        background-color: #45a049;
+      }
+
+      #final-time {
+        font-weight: bold;
+        font-size: 18px;
+        margin: 10px 0;
+        font-family: monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <section id="section-logo">
+      <img id="logo" src="../images/logo_gea.png" />
+    </section>
+
+    <div id="timer-container">Tempo: <span id="timer">00:00:000</span></div>
+
+    <section class="memory-game">
+      <div class="memory-card" data-framework="apconsig">
+        <img class="front-face" src="../images/apconsig.png" />
+        <img class="back-face" src="../images/logo_gea.png" />
+      </div>
+      <div class="memory-card" data-framework="apconsig">
+        <img class="front-face" src="../images/apconsig.png" />
+        <img class="back-face" src="../images/logo_gea.png" />
+      </div>
+
+      <div class="memory-card" data-framework="seloamapa">
+        <img class="front-face" src="../images/seloamapa.jpeg" />
+        <img class="back-face" src="../images/logo_gea.png" />
+      </div>
+      <div class="memory-card" data-framework="seloamapa">
+        <img class="front-face" src="../images/seloamapa.jpeg" />
+        <img class="back-face" src="../images/logo_gea.png" />
+      </div>
+
+      <div class="memory-card" data-framework="tea">
+        <img class="front-face" src="../images/tea.jpg" />
+        <img class="back-face" src="../images/logo_gea.png" />
+      </div>
+      <div class="memory-card" data-framework="tea">
+        <img class="front-face" src="../images/tea.jpg" />
+        <img class="back-face" src="../images/logo_gea.png" />
+      </div>
+
+      <div class="memory-card" data-framework="apdigital">
+        <img class="front-face" src="../images/apdigital.jpg" />
+        <img class="back-face" src="../images/logo_gea.png" />
+      </div>
+      <div class="memory-card" data-framework="apdigital">
+        <img class="front-face" src="../images/apdigital.jpg" />
+        <img class="back-face" src="../images/logo_gea.png" />
+      </div>
+
+      <div class="memory-card" data-framework="sigdocs_logo">
+        <img class="front-face" src="../images/sigdocs.jpg" />
+        <img class="back-face" src="../images/logo_gea.png" />
+      </div>
+      <div class="memory-card" data-framework="sigdocs_logo">
+        <img class="front-face" src="../images/sigdocs.jpg" />
+        <img class="back-face" src="../images/logo_gea.png" />
+      </div>
+
+      <div class="memory-card" data-framework="prodap_logo">
+        <img class="front-face" src="../images/PRODAP_LOGO.png" />
+        <img class="back-face" src="../images/logo_gea.png" />
+      </div>
+      <div class="memory-card" data-framework="prodap_logo">
+        <img class="front-face" src="../images/PRODAP_LOGO.png" />
+        <img class="back-face" src="../images/logo_gea.png" />
+      </div>
+    </section>
+
+    <!-- Win Modal -->
+    <div id="win-modal" class="modal">
+      <div class="modal-content">
+        <span class="close">&times;</span>
+        <h2>Parabéns! Você venceu!</h2>
+        <p>Seu tempo: <span id="final-time"></span></p>
+        <input type="text" id="player-name" placeholder="Digite seu nome" />
+        <button id="save-score">Salvar Pontuação</button>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+      const cards = document.querySelectorAll(".memory-card");
+      const timerElement = document.getElementById("timer");
+      const winModal = document.getElementById("win-modal");
+      const finalTimeElement = document.getElementById("final-time");
+      const playerNameInput = document.getElementById("player-name");
+      const saveScoreBtn = document.getElementById("save-score");
+      const closeBtn = document.querySelector(".close");
+
+      let hasFlippedCard = false;
+      let lockBoard = false;
+      let firstCard, secondCard;
+      let timer;
+      let startTime;
+      let timerRunning = false;
+
+      // Timer functions with milliseconds precision
+      function startTimer() {
+        if (!timerRunning) {
+          timerRunning = true;
+          startTime = Date.now();
+          timer = requestAnimationFrame(updateTimer);
+        }
+      }
+
+      function stopTimer() {
+        cancelAnimationFrame(timer);
+        timerRunning = false;
+      }
+
+      function resetTimer() {
+        stopTimer();
+        timerElement.textContent = "00:00:000";
+      }
+
+      function updateTimer() {
+        const elapsedTime = Date.now() - startTime;
+        const milliseconds = Math.floor(elapsedTime % 1000);
+        const seconds = Math.floor((elapsedTime / 1000) % 60);
+        const minutes = Math.floor((elapsedTime / (1000 * 60)) % 60);
+
+        const formattedMilliseconds = String(milliseconds).padStart(3, "0");
+        const formattedSeconds = String(seconds).padStart(2, "0");
+        const formattedMinutes = String(minutes).padStart(2, "0");
+
+        timerElement.textContent = `${formattedMinutes}:${formattedSeconds}:${formattedMilliseconds}`;
+        timer = requestAnimationFrame(updateTimer);
+      }
+
+      function getCurrentTime() {
+        return timerElement.textContent;
+      }
+
+      // Game functions
+      function flipCard() {
+        if (lockBoard) return;
+        if (this === firstCard) return;
+
+        // Start timer on first card flip
+        if (!timerRunning && !hasFlippedCard) {
+          startTimer();
+        }
+
+        this.classList.add("flip");
+
+        if (!hasFlippedCard) {
+          hasFlippedCard = true;
+          firstCard = this;
+          return;
+        }
+
+        secondCard = this;
+        checkForMatch();
+      }
+
+      function checkForMatch() {
+        let isMatch =
+          firstCard.dataset.framework === secondCard.dataset.framework;
+        isMatch ? disableCards() : unflipCards();
+
+        if (isMatch) {
+          checkForWin();
+        }
+      }
+
+      function disableCards() {
+        firstCard.removeEventListener("click", flipCard);
+        secondCard.removeEventListener("click", flipCard);
+        resetBoard();
+      }
+
+      function unflipCards() {
+        lockBoard = true;
+        setTimeout(() => {
+          firstCard.classList.remove("flip");
+          secondCard.classList.remove("flip");
+          resetBoard();
+        }, 1500);
+      }
+
+      function resetBoard() {
+        [hasFlippedCard, lockBoard] = [false, false];
+        [firstCard, secondCard] = [null, null];
+      }
+
+      function checkForWin() {
+        const flippedCards = document.querySelectorAll(".flip");
+        if (flippedCards.length === cards.length) {
+          stopTimer();
+          setTimeout(() => {
+            triggerConfetti();
+            showWinModal();
+          }, 500);
+        }
+      }
+
+      function showWinModal() {
+        finalTimeElement.textContent = getCurrentTime();
+        winModal.style.display = "block";
+      }
+
+      function resetGame() {
+        resetTimer();
+        cards.forEach((card) => {
+          card.classList.remove("flip");
+          card.addEventListener("click", flipCard);
+        });
+        setTimeout(() => {
+          shuffle();
+          resetBoard();
+        }, 500);
+      }
+
+      function shuffle() {
+        cards.forEach((card) => {
+          let randomPos = Math.floor(Math.random() * 12);
+          card.style.order = randomPos;
+        });
+      }
+
+      function triggerConfetti() {
+        confetti({
+          particleCount: 150,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: [
+            "#ff0000",
+            "#00ff00",
+            "#0000ff",
+            "#ffff00",
+            "#ff00ff",
+            "#00ffff",
+          ],
+        });
+      }
+
+      // Event listeners
+      closeBtn.addEventListener("click", () => {
+        winModal.style.display = "none";
+        resetGame();
+      });
+
+      saveScoreBtn.addEventListener("click", () => {
+        const playerName = playerNameInput.value.trim();
+        if (playerName) {
+          // Here you would typically save the score to a database
+          alert(
+            `Pontuação de ${playerName} salva com sucesso! Tempo: ${finalTimeElement.textContent}`
+          );
+          winModal.style.display = "none";
+          resetGame();
+        } else {
+          alert("Por favor, digite seu nome para salvar a pontuação.");
+        }
+      });
+
+      // Initialize game
+      resetTimer();
+      shuffle();
+      cards.forEach((card) => card.addEventListener("click", flipCard));
+    </script>
+  </body>
+</html>
