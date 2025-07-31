@@ -1,151 +1,362 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-br">
   <head>
     <meta charset="UTF-8" />
-    <title>Memory Game</title>
-    <link rel="stylesheet" href="styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jogo da Memória GEA</title>
     <style>
-      /* Add these new styles to your existing CSS */
-      #timer-container {
+      /* Reset e Estilos Globais */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      body {
+        background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+        background-size: 400% 400%;
+        animation: gradient 15s ease infinite;
+        min-height: 100vh;
+        color: #fff;
+        padding: 20px;
+      }
+
+      @keyframes gradient {
+        0% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+
+      /* Cabeçalho */
+      #section-logo {
         text-align: center;
-        margin: 20px 0;
-        font-size: 24px;
-        color: white;
+        margin: 20px 0 40px;
+        animation: fadeIn 1s ease-in-out;
+      }
+
+      #logo {
+        height: 120px;
+        filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.5));
+        transition: transform 0.3s;
+      }
+
+      #logo:hover {
+        transform: scale(1.05);
+      }
+
+      /* Timer */
+      #timer-container {
+        background: rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 15px 25px;
+        width: fit-content;
+        margin: 0 auto 30px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        animation: slideDown 0.8s ease-out;
       }
 
       #timer {
-        font-weight: bold;
-        font-family: monospace;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: #fff;
+        text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
       }
 
+      /* Jogo */
+      .memory-game {
+        width: 100%;
+        max-width: 800px;
+        height: auto;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        perspective: 1000px;
+        gap: 10px;
+      }
+
+      .memory-card {
+        width: calc(16.666% - 10px);
+        height: 120px;
+        position: relative;
+        transform-style: preserve-3d;
+        transition: transform 0.5s, box-shadow 0.3s;
+        cursor: pointer;
+        border-radius: 10px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        background: #fff;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .memory-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3);
+      }
+
+      .memory-card.flip {
+        transform: rotateY(180deg);
+      }
+
+      .front-face,
+      .back-face {
+        width: 80%;
+        height: 80%;
+        position: absolute;
+        backface-visibility: hidden;
+        object-fit: contain;
+        transition: all 0.3s;
+      }
+
+      .back-face {
+        transform: rotateY(0deg);
+      }
+
+      .front-face {
+        transform: rotateY(180deg);
+      }
+
+      /* Modal de Vitória */
       .modal {
         display: none;
         position: fixed;
-        z-index: 100;
-        left: 0;
         top: 0;
+        left: 0;
         width: 100%;
         height: 100%;
-        background-color: rgba(0, 0, 0, 0.7);
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(5px);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+        animation: fadeIn 0.5s ease-out;
       }
 
       .modal-content {
-        background-color: #fefefe;
-        margin: 15% auto;
-        padding: 20px;
-        border: 1px solid #888;
-        width: 80%;
-        max-width: 400px;
-        border-radius: 10px;
+        background: linear-gradient(145deg, #2b5876, #4e4376);
+        padding: 30px;
+        border-radius: 15px;
+        width: 90%;
+        max-width: 450px;
         text-align: center;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        position: relative;
+        border: 1px solid rgba(255, 255, 255, 0.1);
       }
 
       .close {
-        color: #aaa;
-        float: right;
+        position: absolute;
+        top: 15px;
+        right: 20px;
         font-size: 28px;
-        font-weight: bold;
+        color: rgba(255, 255, 255, 0.7);
         cursor: pointer;
+        transition: color 0.3s;
       }
 
       .close:hover {
-        color: black;
+        color: #fff;
       }
 
-      #player-name {
-        width: 80%;
-        padding: 10px;
-        margin: 20px 0;
-        border: 1px solid #ddd;
-        border-radius: 4px;
-      }
-
-      #save-score {
-        background-color: #4caf50;
-        color: white;
-        padding: 10px 20px;
-        border: none;
-        border-radius: 4px;
-        cursor: pointer;
-        font-size: 16px;
-      }
-
-      #save-score:hover {
-        background-color: #45a049;
+      .modal h2 {
+        margin-bottom: 20px;
+        color: #fff;
+        font-size: 28px;
       }
 
       #final-time {
+        display: inline-block;
+        background: rgba(0, 0, 0, 0.3);
+        padding: 10px 20px;
+        border-radius: 50px;
+        margin: 15px 0;
+        font-size: 22px;
         font-weight: bold;
-        font-size: 18px;
-        margin: 10px 0;
-        font-family: monospace;
+        letter-spacing: 1px;
+      }
+
+      #player-name {
+        width: 100%;
+        padding: 12px 15px;
+        margin: 20px 0;
+        border: none;
+        border-radius: 50px;
+        background: rgba(255, 255, 255, 0.9);
+        font-size: 16px;
+        outline: none;
+        transition: all 0.3s;
+      }
+
+      #player-name:focus {
+        background: #fff;
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3);
+      }
+
+      #save-score {
+        background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        font-size: 16px;
+        border-radius: 50px;
+        cursor: pointer;
+        margin-top: 10px;
+        transition: all 0.3s;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        font-weight: 600;
+        letter-spacing: 1px;
+      }
+
+      #save-score:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 7px 20px rgba(0, 0, 0, 0.3);
+      }
+
+      /* Animações */
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @keyframes slideDown {
+        from {
+          opacity: 0;
+          transform: translateY(-50px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Responsividade */
+      @media (max-width: 768px) {
+        .memory-card {
+          width: calc(25% - 10px);
+          height: 100px;
+        }
+
+        #logo {
+          height: 90px;
+        }
+
+        #timer {
+          font-size: 22px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .memory-card {
+          width: calc(33.333% - 10px);
+          height: 80px;
+        }
+
+        .modal-content {
+          padding: 20px;
+        }
+
+        .modal h2 {
+          font-size: 22px;
+        }
       }
     </style>
   </head>
   <body>
     <section id="section-logo">
-      <img id="logo" src="../images/logo_gea.png" />
+      <img id="logo" src="../images/logo_gea.png" alt="Logo GEA" />
     </section>
 
     <div id="timer-container">Tempo: <span id="timer">00:00:000</span></div>
 
     <section class="memory-game">
+      <!-- Cartas do jogo -->
       <div class="memory-card" data-framework="apconsig">
-        <img class="front-face" src="../images/apconsig.png" />
-        <img class="back-face" src="../images/logo_gea.png" />
+        <img class="front-face" src="../images/apconsig.png" alt="APCONSIG" />
+        <img class="back-face" src="../images/logo_gea.png" alt="Verso Carta" />
       </div>
       <div class="memory-card" data-framework="apconsig">
-        <img class="front-face" src="../images/apconsig.png" />
-        <img class="back-face" src="../images/logo_gea.png" />
+        <img class="front-face" src="../images/apconsig.png" alt="APCONSIG" />
+        <img class="back-face" src="../images/logo_gea.png" alt="Verso Carta" />
       </div>
 
       <div class="memory-card" data-framework="seloamapa">
-        <img class="front-face" src="../images/seloamapa.jpeg" />
-        <img class="back-face" src="../images/logo_gea.png" />
+        <img
+          class="front-face"
+          src="../images/seloamapa.jpeg"
+          alt="Selo AMAPA"
+        />
+        <img class="back-face" src="../images/logo_gea.png" alt="Verso Carta" />
       </div>
       <div class="memory-card" data-framework="seloamapa">
-        <img class="front-face" src="../images/seloamapa.jpeg" />
-        <img class="back-face" src="../images/logo_gea.png" />
+        <img
+          class="front-face"
+          src="../images/seloamapa.jpeg"
+          alt="Selo AMAPA"
+        />
+        <img class="back-face" src="../images/logo_gea.png" alt="Verso Carta" />
       </div>
 
       <div class="memory-card" data-framework="tea">
-        <img class="front-face" src="../images/tea.jpg" />
-        <img class="back-face" src="../images/logo_gea.png" />
+        <img class="front-face" src="../images/tea.jpg" alt="TEA" />
+        <img class="back-face" src="../images/logo_gea.png" alt="Verso Carta" />
       </div>
       <div class="memory-card" data-framework="tea">
-        <img class="front-face" src="../images/tea.jpg" />
-        <img class="back-face" src="../images/logo_gea.png" />
+        <img class="front-face" src="../images/tea.jpg" alt="TEA" />
+        <img class="back-face" src="../images/logo_gea.png" alt="Verso Carta" />
       </div>
 
       <div class="memory-card" data-framework="apdigital">
-        <img class="front-face" src="../images/apdigital.jpg" />
-        <img class="back-face" src="../images/logo_gea.png" />
+        <img
+          class="front-face"
+          src="../images/apdigital.jpg"
+          alt="AP Digital"
+        />
+        <img class="back-face" src="../images/logo_gea.png" alt="Verso Carta" />
       </div>
       <div class="memory-card" data-framework="apdigital">
-        <img class="front-face" src="../images/apdigital.jpg" />
-        <img class="back-face" src="../images/logo_gea.png" />
+        <img
+          class="front-face"
+          src="../images/apdigital.jpg"
+          alt="AP Digital"
+        />
+        <img class="back-face" src="../images/logo_gea.png" alt="Verso Carta" />
       </div>
 
       <div class="memory-card" data-framework="sigdocs_logo">
-        <img class="front-face" src="../images/sigdocs.jpg" />
-        <img class="back-face" src="../images/logo_gea.png" />
+        <img class="front-face" src="../images/sigdocs.jpg" alt="SIGDOCS" />
+        <img class="back-face" src="../images/logo_gea.png" alt="Verso Carta" />
       </div>
       <div class="memory-card" data-framework="sigdocs_logo">
-        <img class="front-face" src="../images/sigdocs.jpg" />
-        <img class="back-face" src="../images/logo_gea.png" />
+        <img class="front-face" src="../images/sigdocs.jpg" alt="SIGDOCS" />
+        <img class="back-face" src="../images/logo_gea.png" alt="Verso Carta" />
       </div>
 
       <div class="memory-card" data-framework="prodap_logo">
-        <img class="front-face" src="../images/PRODAP_LOGO.png" />
-        <img class="back-face" src="../images/logo_gea.png" />
+        <img class="front-face" src="../images/PRODAP_LOGO.png" alt="PRODAP" />
+        <img class="back-face" src="../images/logo_gea.png" alt="Verso Carta" />
       </div>
       <div class="memory-card" data-framework="prodap_logo">
-        <img class="front-face" src="../images/PRODAP_LOGO.png" />
-        <img class="back-face" src="../images/logo_gea.png" />
+        <img class="front-face" src="../images/PRODAP_LOGO.png" alt="PRODAP" />
+        <img class="back-face" src="../images/logo_gea.png" alt="Verso Carta" />
       </div>
     </section>
 
-    <!-- Win Modal -->
+    <!-- Modal de Vitória -->
     <div id="win-modal" class="modal">
       <div class="modal-content">
         <span class="close">&times;</span>
@@ -275,7 +486,7 @@
 
       function showWinModal() {
         finalTimeElement.textContent = getCurrentTime();
-        winModal.style.display = "block";
+        winModal.style.display = "flex";
       }
 
       function resetGame() {
@@ -299,8 +510,8 @@
 
       function triggerConfetti() {
         confetti({
-          particleCount: 150,
-          spread: 70,
+          particleCount: 200,
+          spread: 100,
           origin: { y: 0.6 },
           colors: [
             "#ff0000",
@@ -322,7 +533,7 @@
       saveScoreBtn.addEventListener("click", () => {
         const playerName = playerNameInput.value.trim();
         if (playerName) {
-          // Here you would typically save the score to a database
+          // Aqui você pode adicionar a lógica para salvar no banco de dados
           alert(
             `Pontuação de ${playerName} salva com sucesso! Tempo: ${finalTimeElement.textContent}`
           );
